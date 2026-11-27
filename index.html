@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SharpCheck: check an investment before you pay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F6F4; --surface:#FFFFFF; --ink:#13201A; --muted:#55655D; --line:#D5DED9;
+  --green:#0A6B3B; --green-ink:#FFFFFF; --red:#B42318; --red-bg:#FDECEA; --amber:#9A4A06; --amber-bg:#FFF4E5;
+  --ok:#0A6B3B; --ok-bg:#E7F4EC; --focus:#1D62D6;
+  color-scheme: light;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1713; --surface:#16211B; --ink:#E7EFEA; --muted:#A3B3AA; --line:#2B3A32;
+    --green:#3FB97A; --green-ink:#08130D; --red:#F2836F; --red-bg:#3A1A16; --amber:#F2B266; --amber-bg:#3A2A14;
+    --ok:#6FD39E; --ok-bg:#16301F; --focus:#7FA8F5; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1713; --surface:#16211B; --ink:#E7EFEA; --muted:#A3B3AA; --line:#2B3A32;
+  --green:#3FB97A; --green-ink:#08130D; --red:#F2836F; --red-bg:#3A1A16; --amber:#F2B266; --amber-bg:#3A2A14;
+  --ok:#6FD39E; --ok-bg:#16301F; --focus:#7FA8F5; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:28px 20px 56px}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}
+.logo{font:800 22px/1 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+.logo-mark{width:30px;height:30px;border-radius:8px;background:var(--green);display:grid;place-items:center;color:var(--green-ink);font-size:17px}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.lang button{border:0;background:transparent;color:var(--ink);font:inherit;font-size:15px;padding:6px 14px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--green);color:var(--green-ink)}
+h1{font:800 clamp(34px,7vw,52px)/1.04 "Bricolage Grotesque",system-ui,sans-serif;letter-spacing:-.025em;margin:0 0 14px}
+.lede{color:var(--muted);margin:0 0 26px;max-width:58ch}
+form.search{display:flex;gap:10px;flex-wrap:wrap}
+input[type=text],textarea{flex:1 1 280px;font:inherit;color:var(--ink);background:var(--surface);border:2px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+textarea{width:100%;min-height:120px;resize:vertical}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.btn{font:700 17px/1 "Atkinson Hyperlegible",system-ui,sans-serif;border:0;border-radius:12px;padding:15px 22px;background:var(--green);color:var(--green-ink);cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.try{margin:12px 0 0;font-size:15px;color:var(--muted)}
+.try button{font:inherit;color:var(--green);background:none;border:0;padding:0 2px;text-decoration:underline;cursor:pointer}
+#result{margin-top:24px}
+.notice{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:22px 22px 18px;position:relative}
+.notice.flagged{border-color:var(--red)}
+.notice.maybe{border-color:var(--amber)}
+.notice.clear{border-color:var(--line)}
+.stamp{display:inline-block;font:800 15px/1 "Bricolage Grotesque",system-ui,sans-serif;padding:8px 12px;border-radius:8px;margin-bottom:12px}
+.flagged .stamp{background:var(--red-bg);color:var(--red)}
+.maybe .stamp{background:var(--amber-bg);color:var(--amber)}
+.clear .stamp{background:var(--ok-bg);color:var(--ok)}
+.notice h2{font:800 24px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 10px}
+blockquote{margin:12px 0;padding:12px 16px;border-left:4px solid var(--red);background:var(--red-bg);border-radius:0 10px 10px 0}
+.maybe blockquote{border-left-color:var(--amber);background:var(--amber-bg)}
+.meta{font-size:15px;color:var(--muted);margin:6px 0 0}
+.meta a{color:var(--green)}
+.next{margin:14px 0 0;padding-left:20px}
+.next li{margin:4px 0}
+.candidates{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.candidates button{font:inherit;font-size:16px;border:2px solid var(--amber);background:transparent;color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer}
+.ai{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.ai-out{margin:10px 0 0;white-space:pre-wrap}
+section.tool{margin-top:48px}
+section.tool h3{font:800 26px/1.15 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 8px}
+section.tool p.sub{color:var(--muted);margin:0 0 14px}
+.flags{list-style:none;padding:0;margin:16px 0 0}
+.flags li{background:var(--surface);border:2px solid var(--line);border-left:6px solid var(--red);border-radius:12px;padding:12px 16px;margin:10px 0}
+.flags li strong{display:block}
+.flags li.none{border-left-color:var(--line)}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+footer a{color:var(--green)}
+.sources{margin:8px 0 0;padding-left:18px}
+@media (prefers-reduced-motion: no-preference){ .notice{animation:in .25s ease-out} @keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}} }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">
+    <div class="logo"><span class="logo-mark" aria-hidden="true">✓</span>SharpCheck</div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="lang-en" aria-pressed="true">English</button>
+      <button type="button" id="lang-pcm" aria-pressed="false">Pidgin</button>
+    </div>
+  </div>
+
+  <h1 id="t-h1">Before you send money, check it here.</h1>
+  <p class="lede" id="t-lede">Type the name of an investment platform or scheme. SharpCheck checks it against public warnings issued by the Securities and Exchange Commission, Nigeria, and tells you exactly what the SEC said.</p>
+
+  <form class="search" id="search" autocomplete="off">
+    <label for="q" class="sr" style="position:absolute;left:-9999px" id="t-label">Investment name</label>
+    <input type="text" id="q" placeholder="e.g. Tofro, Pocket Option, AfriquantumX" maxlength="120">
+    <button class="btn" type="submit" id="t-check">Check</button>
+  </form>
+  <p class="try"><span id="t-try">Try:</span>
+    <button type="button" data-try="tofro.com">tofro.com</button>
+    <button type="button" data-try="Afri Quantum X">Afri Quantum X</button>
+    <button type="button" data-try="Vektr capital">Vektr capital</button>
+  </p>
+
+  <div id="result" aria-live="polite"></div>
+
+  <section class="tool" aria-labelledby="t-flags-h">
+    <h3 id="t-flags-h">Got a message about an investment? Paste it here.</h3>
+    <p class="sub" id="t-flags-sub">SharpCheck looks for warning signs that often appear in Ponzi-style offers: guaranteed returns, big profits in a short time, pressure to recruit others, and more.</p>
+    <textarea id="msg" placeholder="Paste the WhatsApp or Telegram message here"></textarea>
+    <p style="margin:10px 0 0"><button class="btn ghost" type="button" id="t-scan">Check the message</button></p>
+    <ul class="flags" id="flags" aria-live="polite"></ul>
+  </section>
+
+  <footer>
+    <p id="t-foot1"><strong>How SharpCheck works.</strong> It only reports what the SEC has published. It does not decide whether anything is a scam. A name that is not on the list is not automatically safe: always confirm registration on the SEC’s own portals before you invest.</p>
+    <p id="t-foot2">This early prototype holds a starter list of 12 SEC notices from 2022 to 2026, last checked 27 November 2026. The full version will update automatically from the SEC website.</p>
+    <p><span id="t-verify">Verify registration:</span>
+      <a href="https://www.sec.gov.ng/cmos" target="_blank" rel="noopener">SEC capital market operators</a> ·
+      <a href="https://sec.gov.ng/fintech-and-innovation-hub-finport/registered-fintech-operators/" target="_blank" rel="noopener">SEC registered fintech operators</a></p>
+    <p id="t-credit">Built by Samuel Omolaiye for the AI in Nigeria × Flutterwave AI Startup Challenge 2026.</p>
+  </footer>
+</main>
+
+<script>
+/* ---------- Data: SEC Nigeria public notices (regulator wording quoted exactly) ---------- */
+const NOTICES = [
+ {name:"AfriquantumX", aliases:["afriquantumx","afri quantum x","afriquantum"],
+  said:"AfriquantumX is NOT REGISTERED by the Commission either to solicit investments from the public or operate in any capacity within the Nigerian capital market.",
+  also:"Its operations exhibit characteristics commonly associated with fraudulent Ponzi schemes.",
+  date:"7 October 2025", url:"https://home.sec.gov.ng/for-investors/keep-track-of-circulars/public-notice-afriquantumx/"},
+ {name:"Tofro.com (Tofro)", aliases:["tofro","tofro com","tofro.com"],
+  said:"Tofro is NOT REGISTERED by the Commission either to solicit investments from the public or operate in any other capacity within the Nigerian capital market.",
+  also:"Tofro’s operations exhibit the typical indicators of a fraudulent Ponzi scheme, including the promise of unusually high returns, heavy reliance on a referral system to sustain pay-outs and failure to honour withdrawal requests from subscribers.",
+  date:"30 April 2025", url:"https://sec.gov.ng/enforcements/keep-track-of-enforcement-updates/public-notice-tofrocom/"},
+ {name:"Pocket Option", aliases:["pocket option","pocketoption"],
+  said:"POCKET OPTION is NOT REGISTERED by it nor authorized to solicit investments from the public or to operate in any capacity in the Nigerian capital market.",
+  also:"", date:"21 July 2025", url:"https://sec.gov.ng/enforcements/keep-track-of-enforcement-updates/illegal-operator-pocket-option/"},
+ {name:"Tunbosayo Okekunle Strategic Alpha Fund (TOSAF)", aliases:["tunbosayo okekunle strategic alpha fund","tosaf","tunbosayo okekunle"],
+  said:"TUNBOSAYO OKEKUNLE STRATEGIC ALPHA FUND is NOT REGISTERED by the Commission to either solicit investments from the public or operate in any capacity within the Nigerian capital market.",
+  also:"", date:"15 January 2026", url:"https://sec.gov.ng/for-investors/keep-track-of-circulars/suspected-fraudulent-activities-of-tunbosayo-okekunle-strategic-alpha-fund-tosaf/"},
+ {name:"Oxford International Group / Oxford Commercial Services", aliases:["oxford international group","oxford commercial services"],
+  said:"None of these entities is registered by the SEC and the Investment Schemes promoted by them are also not authorized by the SEC.",
+  also:"The SEC shut the offices of the company on 14 March 2022.", date:"17 March 2022",
+  url:"https://www.sec.gov.ng/enforcements/keep-track-of-enforcement-updates/activities-of-some-unregistered-investments-schemes/"},
+ {name:"Farmforte Agro Allied Solutions Limited / Agropartnerships", aliases:["farmforte agro allied solutions","farmforte","agropartnerships","agro partnerships"],
+  said:"None of these entities is registered by the SEC and the Investment Schemes promoted by them are also not authorized by the SEC.",
+  also:"The SEC shut the offices of the company on 14 March 2022.", date:"17 March 2022",
+  url:"https://www.sec.gov.ng/enforcements/keep-track-of-enforcement-updates/activities-of-some-unregistered-investments-schemes/"},
+ {name:"Vektr Capital Investment / Vektr Enterprise", aliases:["vektr capital investment","vektr capital","vektr enterprise","vektr"],
+  said:"None of these entities is registered by the SEC and the Investment Schemes promoted by them are also not authorized by the SEC.",
+  also:"The SEC shut the offices of the company on 14 March 2022.", date:"17 March 2022",
+  url:"https://www.sec.gov.ng/enforcements/keep-track-of-enforcement-updates/activities-of-some-unregistered-investments-schemes/"},
+ {name:"Sapphire Scents Limited", aliases:["sapphire scents"],
+  said:"Sapphire Scents Limited is NOT REGISTERED to operate in any capacity in the Nigerian Capital Market.",
+  also:"", date:"", url:"https://home.sec.gov.ng/feeds/enforcement-updates.rss"},
+ {name:"ZUGACOIN / SAMZUGA GPT", aliases:["zugacoin","zuga coin","samzuga gpt","samzuga"],
+  said:"The promoters or issuers of ZUGACOIN and SAMZUGA GPT are NOT REGISTERED to operate …",
+  also:"", date:"", url:"https://home.sec.gov.ng/feeds/enforcement-updates.rss"},
+ {name:"Silverkuun Investment Cooperative Society / Silverkuun Limited", aliases:["silverkuun investment cooperative society","silverkuun"],
+  said:"Silverkuun Investment Cooperative Society/Silverkuun Limited is NOT REGISTERED to operate in any capacity …",
+  also:"", date:"", url:"https://home.sec.gov.ng/feeds/enforcement-updates.rss"},
+ {name:"Alpha Trust Investment Club", aliases:["alpha trust investment club"],
+  said:"Alpha Trust Investment Club and the investment schemes it is promoting are not registered/authorized by the Commission.",
+  also:"", date:"", url:"https://home.sec.gov.ng/feeds/enforcement-updates.rss"},
+ {name:"Marino FX Ltd", aliases:["marino fx ltd","marinofx"],
+  said:"Marino FX Ltd who is parading itself as a SEC licensed cryptocurrency exchange is NOT registered or licensed by the SEC to operate in any capacity in the Nigerian capital market, including cryptocurrency exchanges.",
+  also:"", date:"", url:"https://home.sec.gov.ng/feeds/enforcement-updates.rss"}
+];
+
+/* ---------- Text in two languages (Pidgin to be reviewed by a native speaker) ---------- */
+const T = {
+ en:{h1:"Before you send money, check it here.",
+  lede:"Type the name of an investment platform or scheme. SharpCheck checks it against public warnings issued by the Securities and Exchange Commission, Nigeria, and tells you exactly what the SEC said.",
+  label:"Investment name", ph:"e.g. Tofro, Pocket Option, AfriquantumX", check:"Check", try:"Try:",
+  flagged:"SEC public warning found", maybe:"Possible match: is this the one you mean?", clear:"Not on our list of SEC warnings",
+  secSaid:"What the SEC said", issued:"Notice issued", noDate:"date shown on the SEC notice", source:"Read the SEC notice",
+  nextFlag:["Do not send money to this platform.","If you have already paid, keep your receipts and messages, and contact the SEC at sec@sec.gov.ng."],
+  nextClear:["This list is not complete, so a missing name is not proof that it is safe.","Check whether it is registered on the SEC portals below before you invest.","Be careful if it promises fixed or very high returns."],
+  maybeHint:"Tap the name that matches:", empty:"Type a name first.",
+  aiBtn:"Explain in simple words", aiWait:"Writing an explanation…", aiFail:"The explanation is not available right now. The SEC’s own words above are what matter.",
+  flagsH:"Got a message about an investment? Paste it here.",
+  flagsSub:"SharpCheck looks for warning signs that often appear in Ponzi-style offers: guaranteed returns, big profits in a short time, pressure to recruit others, and more.",
+  msgPh:"Paste the WhatsApp or Telegram message here", scan:"Check the message",
+  noFlags:"No common warning signs found. That does not make it safe: check the platform’s registration with the SEC.",
+  pasteFirst:"Paste a message first.",
+  foot1:"<strong>How SharpCheck works.</strong> It only reports what the SEC has published. It does not decide whether anything is a scam. A name that is not on the list is not automatically safe: always confirm registration on the SEC’s own portals before you invest.",
+  foot2:"This early prototype holds a starter list of 12 SEC notices from 2022 to 2026, last checked 27 November 2026. The full version will update automatically from the SEC website.",
+  verify:"Verify registration:", credit:"Built by Samuel Omolaiye for the AI in Nigeria × Flutterwave AI Startup Challenge 2026."},
+ pcm:{h1:"Before you send money, check am here.",
+  lede:"Type the name of the investment or platform. SharpCheck go check am against the public warning wey SEC Nigeria don give, and e go show you exactly wetin SEC talk.",
+  label:"Name of the investment", ph:"e.g. Tofro, Pocket Option, AfriquantumX", check:"Check am", try:"Try:",
+  flagged:"SEC don warn people about this one", maybe:"E fit be this one: na im you mean?", clear:"E no dey our list of SEC warnings",
+  secSaid:"Wetin SEC talk", issued:"Date wey SEC give the notice", noDate:"check the date for the SEC notice", source:"Read the SEC notice",
+  nextFlag:["No send money go this platform.","If you don already pay, keep your receipt and messages, and contact SEC for sec@sec.gov.ng."],
+  nextClear:["This list never complete, so if the name no dey here, e no mean say e safe.","Check if dem register am for the SEC portal below before you invest.","Shine your eye if dem promise you fixed or very big profit."],
+  maybeHint:"Touch the name wey match:", empty:"Type the name first.",
+  aiBtn:"Explain am simple", aiWait:"E dey write explanation…", aiFail:"Explanation no dey available now. Wetin SEC talk for up na im matter pass.",
+  flagsH:"Dem send you message about investment? Paste am here.",
+  flagsSub:"SharpCheck go look for warning signs wey dey show for Ponzi-style offer: guaranteed profit, big money for short time, make you bring other people join, and others.",
+  msgPh:"Paste the WhatsApp or Telegram message here", scan:"Check the message",
+  noFlags:"We no see the common warning signs. E no mean say e safe: check if SEC register the platform.",
+  pasteFirst:"Paste the message first.",
+  foot1:"<strong>How SharpCheck dey work.</strong> E only dey report wetin SEC don publish. E no dey decide whether something be scam. If name no dey the list, e no mean say e safe: always confirm registration for SEC own portal before you invest.",
+  foot2:"This early prototype get starter list of 12 SEC notices from 2022 to 2026, wey we check last on 27 November 2026. The full version go dey update itself from SEC website.",
+  verify:"Check registration:", credit:"Samuel Omolaiye build am for the AI in Nigeria × Flutterwave AI Startup Challenge 2026."}
+};
+
+/* ---------- Red-flag rules for pasted messages ---------- */
+const FLAGS = [
+ {re:/guarantee(d)?|risk[\s-]?free|no risk|zero risk|100% safe/i,
+  en:["Guaranteed or risk-free returns","Real investments can lose money. Nobody can honestly guarantee profit."],
+  pcm:["Dem promise guaranteed profit","Real investment fit lose money. Nobody fit promise you profit true true."]},
+ {re:/\b\d{2,4}\s?%(?:[^.]{0,40})(day|days|week|weeks|month|monthly|daily|weekly)\b|double your (money|investment)|2x your/i,
+  en:["Very high returns in a short time","Promises like a big percentage in days or weeks are a classic sign of a Ponzi scheme."],
+  pcm:["Big profit for short time","Promise of big percentage for few days or weeks na correct sign of Ponzi scheme."]},
+ {re:/refer|referral|downline|upline|invite (your )?(friends|people|\d+)|bring (\d+ )?(people|members)/i,
+  en:["Pressure to recruit other people","If earnings depend on bringing in new members, the money often comes from newer investors, not real profit."],
+  pcm:["Dem want make you bring other people","If your money depend on bringing new people, na new people money dem dey use pay old ones, no be real profit."]},
+ {re:/limited slots?|few slots?|hurry|today only|last chance|ends (today|tonight)|act now|don.t miss/i,
+  en:["Pressure to act fast","Rushing you stops you from checking. Genuine investments can wait for you to verify."],
+  pcm:["Dem dey rush you","When dem rush you, e no go let you check. Correct investment fit wait make you confirm."]},
+ {re:/(sec|cbn|government|federal)[\s-]*(approved|registered|licensed|certified)/i,
+  en:["Claims to be approved or registered","Don’t take their word for it. Check the name yourself on the SEC portals listed below."],
+  pcm:["Dem talk say government approve am","No just believe dem. Check the name by yourself for the SEC portal for down."]},
+ {re:/withdrawal fee|pay .{0,20}to withdraw|unlock (your )?(funds|withdrawal|account)|activation fee/i,
+  en:["Fees to withdraw your own money","Being asked to pay before you can withdraw is a common sign that withdrawals will not come."],
+  pcm:["Dem want make you pay before you collect your money","If dem ask you to pay before you fit withdraw, na common sign say the money no go come."]},
+ {re:/(crypto|bitcoin|usdt|forex|trading)[^.]{0,60}(profit|returns?|earn|daily)|(profit|returns?|earn|daily)[^.]{0,60}(crypto|bitcoin|usdt|forex|trading)/i,
+  en:["Crypto or trading with promised profits","Real trading has losses. Fixed daily profits from crypto or forex are a common Ponzi pattern."],
+  pcm:["Crypto or trading wey promise profit","Real trading dey lose sometimes. Fixed daily profit from crypto or forex na common Ponzi style."]},
+ {re:/personal account|my account|send (it )?to (my|this) (number|account)/i,
+  en:["Payment into a personal account","Registered investment firms collect money through company accounts, not an individual’s account."],
+  pcm:["Make you pay into person account","Registered investment company no dey collect money through person own account."]}
+];
+
+/* ---------- Matching ---------- */
+const STOP = new Set(["ltd","limited","plc","inc","the","com","www","http","https","nigeria","ng"]);
+function norm(s){return s.toLowerCase().replace(/https?:\/\//g," ").replace(/[^a-z0-9 ]+/g," ").split(/\s+/).filter(w=>w&&!STOP.has(w)).join(" ").trim();}
+function lev(a,b){const m=a.length,n=b.length; if(!m)return n; if(!n)return m; let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){const cur=[i]; for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));} prev=cur;} return prev[n];}
+function sim(a,b){ if(!a||!b) return 0; const A=a.replace(/ /g,""), B=b.replace(/ /g,"");
+  const r = 1 - lev(A,B)/Math.max(A.length,B.length);
+  const ta=new Set(a.split(" ")), tb=new Set(b.split(" ")); const inter=[...ta].filter(x=>tb.has(x)).length;
+  const jac = inter/Math.max(ta.size,tb.size);
+  let contains = 0;
+  if ((A.length>=5 && B.includes(A)) || (B.length>=5 && A.includes(B))) {
+    const ratio = Math.min(A.length,B.length)/Math.max(A.length,B.length);
+    contains = ratio >= 0.8 ? 0.9 : 0.7;   /* partial names only ever count as a possible match */
+  }
+  return Math.max(r, jac, contains);}
+function search(q){ const n=norm(q); if(!n) return [];
+  return NOTICES.map(x=>({x, s:Math.max(...x.aliases.map(a=>sim(n,norm(a))), sim(n,norm(x.name)))})).sort((a,b)=>b.s-a.s);}
+
+/* ---------- Rendering helpers ---------- */
+let lang="en";
+const $=id=>document.getElementById(id);
+function el(tag,attrs={},text){const e=document.createElement(tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=text; return e;}
+function applyLang(){ const t=T[lang];
+  $("t-h1").textContent=t.h1; $("t-lede").textContent=t.lede; $("t-label").textContent=t.label; $("q").placeholder=t.ph;
+  $("t-check").textContent=t.check; $("t-try").textContent=t.try; $("t-flags-h").textContent=t.flagsH; $("t-flags-sub").textContent=t.flagsSub;
+  $("msg").placeholder=t.msgPh; $("t-scan").textContent=t.scan; $("t-foot1").innerHTML=t.foot1; $("t-foot2").textContent=t.foot2;
+  $("t-verify").textContent=t.verify; $("t-credit").textContent=t.credit; document.documentElement.lang = lang==="en"?"en":"pcm";
+  $("lang-en").setAttribute("aria-pressed",lang==="en"); $("lang-pcm").setAttribute("aria-pressed",lang==="pcm");
+  if(lastQuery) runSearch(lastQuery, lastPick); if($("msg").value.trim()) scan();}
+
+let lastQuery="", lastPick=null, sampler=null;
+function renderNotice(x, kind){ const t=T[lang]; const box=el("div",{class:"notice "+kind});
+  box.appendChild(el("span",{class:"stamp"}, kind==="flagged"?t.flagged:t.maybe));
+  box.appendChild(el("h2",{},x.name));
+  box.appendChild(el("p",{class:"meta"},t.secSaid+":"));
+  const bq=el("blockquote"); bq.appendChild(el("span",{},"“"+x.said+"”")); if(x.also){bq.appendChild(document.createElement("br")); bq.appendChild(el("span",{},"“"+x.also+"”"));} box.appendChild(bq);
+  const meta=el("p",{class:"meta"}); meta.appendChild(document.createTextNode(t.issued+": "+(x.date||t.noDate)+" · "));
+  const a=el("a",{href:x.url,target:"_blank",rel:"noopener"},t.source); meta.appendChild(a); box.appendChild(meta);
+  const ul=el("ul",{class:"next"}); t.nextFlag.forEach(s=>ul.appendChild(el("li",{},s))); box.appendChild(ul);
+  addAI(box, x); return box;}
+function renderClear(q){ const t=T[lang]; const box=el("div",{class:"notice clear"});
+  box.appendChild(el("span",{class:"stamp"},t.clear)); box.appendChild(el("h2",{},q));
+  const ul=el("ul",{class:"next"}); t.nextClear.forEach(s=>ul.appendChild(el("li",{},s))); box.appendChild(ul); return box;}
+function renderMaybe(cands){ const t=T[lang]; const box=el("div",{class:"notice maybe"});
+  box.appendChild(el("span",{class:"stamp"},t.maybe)); box.appendChild(el("p",{class:"meta"},t.maybeHint));
+  const wrap=el("div",{class:"candidates"}); cands.forEach(c=>{const b=el("button",{type:"button"},c.x.name); b.addEventListener("click",()=>{lastPick=c.x.name; runSearch(lastQuery,lastPick);}); wrap.appendChild(b);});
+  box.appendChild(wrap); return box;}
+function runSearch(q, pick){ const out=$("result"); out.textContent=""; const t=T[lang];
+  if(!q.trim()){ out.appendChild(el("p",{class:"meta"},t.empty)); return; }
+  if(pick){ const x=NOTICES.find(n=>n.name===pick); if(x){ out.appendChild(renderNotice(x,"flagged")); return; } }
+  const r=search(q); const top=r[0];
+  if(top && top.s>=0.86){ out.appendChild(renderNotice(top.x,"flagged")); return; }
+  const cands=r.filter(c=>c.s>=0.62).slice(0,3);
+  if(cands.length){ out.appendChild(renderMaybe(cands)); return; }
+  out.appendChild(renderClear(q.trim()));}
+
+/* ---------- Optional AI explanation (shown only where Claude is available) ---------- */
+function addAI(box, x){ if(!sampler) return; const t=T[lang]; const wrap=el("div",{class:"ai"});
+  const b=el("button",{class:"btn ghost",type:"button"},t.aiBtn); const out=el("p",{class:"ai-out"});
+  b.addEventListener("click", async ()=>{ b.disabled=true; out.textContent=t.aiWait;
+    const language = lang==="en" ? "plain English" : "Nigerian Pidgin";
+    const prompt = `You explain official regulator notices to ordinary Nigerians. Using ONLY the SEC Nigeria notice below, explain in ${language}, in at most 4 short sentences, what it means for someone thinking of investing, and what they should do. Do not add facts, do not call it a scam unless the notice does, and do not give financial advice beyond the notice. Notice about "${x.name}" (issued ${x.date||"date on notice"}): "${x.said} ${x.also}"`;
+    try{ const r = await sampler(prompt,{modelTier:"quick",onText:({text})=>{out.textContent=text;}}); out.textContent=r.text; }
+    catch(e){ out.textContent=t.aiFail; if(e&&e.code==="not_granted") wrap.remove(); }
+    finally{ b.disabled=false; } });
+  wrap.appendChild(b); wrap.appendChild(out); box.appendChild(wrap);}
+
+/* ---------- Red-flag scan ---------- */
+function scan(){ const t=T[lang]; const text=$("msg").value; const ul=$("flags"); ul.textContent="";
+  if(!text.trim()){ ul.appendChild(el("li",{class:"none"},t.pasteFirst)); return; }
+  const hits=FLAGS.filter(f=>f.re.test(text));
+  if(!hits.length){ ul.appendChild(el("li",{class:"none"},t.noFlags)); return; }
+  hits.forEach(f=>{const [h,d]=f[lang]; const li=el("li"); li.appendChild(el("strong",{},h)); li.appendChild(el("span",{},d)); ul.appendChild(li);});}
+
+/* ---------- Wiring ---------- */
+$("search").addEventListener("submit",e=>{e.preventDefault(); lastQuery=$("q").value; lastPick=null; runSearch(lastQuery,null);});
+document.querySelectorAll("[data-try]").forEach(b=>b.addEventListener("click",()=>{$("q").value=b.dataset.try; lastQuery=b.dataset.try; lastPick=null; runSearch(lastQuery,null);}));
+$("t-scan").addEventListener("click",scan);
+$("lang-en").addEventListener("click",()=>{lang="en"; applyLang();});
+$("lang-pcm").addEventListener("click",()=>{lang="pcm"; applyLang();});
+if(window.claude && typeof window.claude.use==="function"){
+  window.claude.use("sample").then(s=>{ if(s){ sampler=s; if(lastQuery) runSearch(lastQuery,lastPick);} }).catch(()=>{});
+}
+</script>
+</body>
+</html>
